@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>₹M Profit Calc</title>
+
+<!-- Home-screen app behavior (iOS Safari) -->
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="₹M Profit" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="theme-color" content="#1c1917" />
+
+<!-- App icon: dark tile, "₹M" mark -->
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Crect width='180' height='180' rx='36' fill='%231c1917'/%3E%3Ctext x='90' y='112' font-family='ui-monospace,Menlo,monospace' font-size='72' font-weight='700' fill='%2334d399' text-anchor='middle'%3E%E2%82%B9M%3C/text%3E%3C/svg%3E" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Crect width='64' height='64' rx='12' fill='%231c1917'/%3E%3Ctext x='32' y='42' font-family='ui-monospace,Menlo,monospace' font-size='26' font-weight='700' fill='%2334d399' text-anchor='middle'%3E%E2%82%B9M%3C/text%3E%3C/svg%3E" />
+
+<!-- Web manifest (external file, required for real installable PWA) -->
+<link rel="manifest" href="manifest.json" />
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #f1f0ee;
+    color: #1c1917;
+    display: flex;
+    justify-content: center;
+    padding: 16px;
+  }
+  .wrap { width: 100%; max-width: 420px; }
+  h1 { font-size: 20px; font-weight: 700; margin: 0 0 2px; letter-spacing: -0.01em; }
+  .sub { font-size: 12px; color: #78716c; margin: 0 0 18px; }
+  .card {
+    background: #fff;
+    border: 1px solid #e7e5e4;
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 14px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+  }
+  .card h2 {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #78716c;
+    font-weight: 600;
+    margin: 0 0 12px;
+  }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  label { display: flex; flex-direction: column; gap: 4px; }
+  label span.lbl {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.03em;
+    color: #78716c; font-weight: 500;
+  }
+  .field {
+    display: flex; align-items: center; gap: 6px;
+    background: #fafaf9; border: 1px solid #d6d3d1; border-radius: 8px;
+    padding: 8px 10px;
+  }
+  .field:focus-within { border-color: #059669; box-shadow: 0 0 0 1px #059669; }
+  .field input {
+    width: 100%; border: none; background: transparent; outline: none;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 14px; color: #1c1917;
+  }
+  .field span { font-size: 11px; color: #a8a29e; font-family: ui-monospace, monospace; }
+  .readonly {
+    background: #fafaf9; border: 1px solid #d6d3d1; border-radius: 8px;
+    padding: 9px 10px; font-family: ui-monospace, monospace; font-size: 14px; color: #44403c;
+  }
+  .row {
+    display: flex; justify-content: space-between; align-items: baseline;
+    padding: 6px 0; border-bottom: 1px solid #f5f5f4; font-size: 14px;
+  }
+  .row:last-child { border-bottom: none; }
+  .row .label { color: #57534e; }
+  .row .value { font-family: ui-monospace, monospace; }
+  .row.bold .label { font-weight: 600; color: #1c1917; }
+  .row.bold .value { font-weight: 700; font-size: 15px; }
+  .good { color: #047857; }
+  .bad { color: #dc2626; }
+  .summary {
+    background: #1c1917; border-radius: 12px; padding: 16px; color: #fff;
+  }
+  .summary-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .summary-top .lbl { font-size: 11px; text-transform: uppercase; letter-spacing: 0.03em; color: #a8a29e; font-weight: 500; }
+  .badge {
+    font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 999px; border: 1px solid;
+  }
+  .badge.healthy { background: rgba(16,185,129,0.15); color: #6ee7b7; border-color: rgba(16,185,129,0.4); }
+  .badge.thin { background: rgba(245,158,11,0.15); color: #fcd34d; border-color: rgba(245,158,11,0.4); }
+  .badge.risky, .badge.loss { background: rgba(220,38,38,0.15); color: #fca5a5; border-color: rgba(220,38,38,0.4); }
+  .summary-bottom { display: flex; justify-content: space-between; align-items: flex-end; }
+  .summary-bottom .lbl2 { font-size: 11px; color: #a8a29e; margin-bottom: 2px; }
+  .rev { font-family: ui-monospace, monospace; font-size: 18px; font-weight: 600; color: #e7e5e4; }
+  .profit { font-family: ui-monospace, monospace; font-size: 26px; font-weight: 700; }
+  .note { font-size: 11px; color: #a8a29e; text-align: center; padding: 0 8px; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Meesho Order Profit</h1>
+  <p class="sub">Per-order and monthly margin after shipping, GST &amp; RTO/DTO losses</p>
+
+  <div class="card">
+    <h2>Product &amp; Pricing</h2>
+    <div class="grid">
+      <label><span class="lbl">Product cost</span>
+        <div class="field"><input id="productCost" type="number" value="90"><span>₹</span></div>
+      </label>
+      <label><span class="lbl">Selling price</span>
+        <div class="field"><input id="sellingPrice" type="number" value="299"><span>₹</span></div>
+      </label>
+      <label><span class="lbl">Packaging cost</span>
+        <div class="field"><input id="packagingCost" type="number" value="6"><span>₹</span></div>
+      </label>
+      <label><span class="lbl">Shipping cost</span>
+        <div class="field"><input id="shippingCost" type="number" value="60"><span>₹</span></div>
+      </label>
+      <label><span class="lbl">GST on product</span>
+        <div class="field"><input id="gstRate" type="number" value="18"><span>%</span></div>
+      </label>
+      <label><span class="lbl">Orders / month</span>
+        <div class="field"><input id="ordersPerMonth" type="number" value="200"><span>qty</span></div>
+      </label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Returns</h2>
+    <div class="grid">
+      <label><span class="lbl">RTO rate</span>
+        <div class="field"><input id="rtoRate" type="number" value="15"><span>%</span></div>
+      </label>
+      <label><span class="lbl">DTO rate</span>
+        <div class="field"><input id="dtoRate" type="number" value="4"><span>%</span></div>
+      </label>
+      <label><span class="lbl">DTO return shipping</span>
+        <div class="field"><input id="dtoShippingCost" type="number" value="50"><span>₹</span></div>
+      </label>
+      <label><span class="lbl">Delivered rate</span>
+        <div class="readonly" id="deliveredRateOut">81.0%</div>
+      </label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Per-order breakdown</h2>
+    <div class="row"><span class="label">Profit if delivered</span><span class="value" id="profitDelivered"></span></div>
+    <div class="row"><span class="label">Loss if RTO'd</span><span class="value bad" id="lossRTO"></span></div>
+    <div class="row"><span class="label">Loss if DTO'd</span><span class="value bad" id="lossDTO"></span></div>
+    <div class="row bold"><span class="label">Blended profit / order</span><span class="value" id="blendedProfit"></span></div>
+  </div>
+
+  <div class="summary">
+    <div class="summary-top">
+      <span class="lbl">Monthly Outlook</span>
+      <span class="badge" id="healthBadge"></span>
+    </div>
+    <div class="summary-bottom">
+      <div>
+        <div class="lbl2">Revenue (delivered)</div>
+        <div class="rev" id="monthlyRevenue"></div>
+      </div>
+      <div style="text-align:right">
+        <div class="lbl2">Net profit</div>
+        <div class="profit" id="monthlyProfit"></div>
+      </div>
+    </div>
+  </div>
+
+  <p class="note">Estimates only — actual Meesho settlements vary by weight slab, zone and category. Cross-check with your seller panel.</p>
+</div>
+
+<script>
+  const ids = ["productCost","sellingPrice","packagingCost","shippingCost","gstRate","ordersPerMonth","rtoRate","dtoRate","dtoShippingCost"];
+  const fmt = n => "₹" + Math.round(n).toLocaleString("en-IN");
+
+  function calc() {
+    const v = {};
+    ids.forEach(id => v[id] = Number(document.getElementById(id).value) || 0);
+
+    const rtoR = v.rtoRate / 100;
+    const dtoR = v.dtoRate / 100;
+    const deliveredRate = Math.max(0, Math.min(1, 1 - rtoR - dtoR));
+
+    const shippingGST = v.shippingCost * 0.18;
+    const productGST = v.sellingPrice * (v.gstRate / 100);
+
+    const profitPerDelivered = v.sellingPrice - (v.productCost + v.packagingCost + v.shippingCost + shippingGST + productGST);
+    const lossPerRTO = v.productCost + v.packagingCost + v.shippingCost + shippingGST;
+    const lossPerDTO = v.productCost + v.packagingCost + v.shippingCost + shippingGST + v.dtoShippingCost;
+
+    const blendedPerOrder = deliveredRate * profitPerDelivered - rtoR * lossPerRTO - dtoR * lossPerDTO;
+    const monthlyProfit = blendedPerOrder * v.ordersPerMonth;
+    const monthlyRevenue = deliveredRate * v.ordersPerMonth * v.sellingPrice;
+    const margin = v.sellingPrice > 0 ? (blendedPerOrder / v.sellingPrice) * 100 : 0;
+
+    document.getElementById("deliveredRateOut").textContent = (deliveredRate * 100).toFixed(1) + "%";
+    document.getElementById("profitDelivered").textContent = fmt(profitPerDelivered);
+    document.getElementById("profitDelivered").className = "value " + (profitPerDelivered >= 0 ? "good" : "bad");
+    document.getElementById("lossRTO").textContent = "−" + fmt(lossPerRTO);
+    document.getElementById("lossDTO").textContent = "−" + fmt(lossPerDTO);
+    document.getElementById("blendedProfit").textContent = fmt(blendedPerOrder);
+    document.getElementById("blendedProfit").className = "value " + (blendedPerOrder >= 0 ? "good" : "bad");
+    document.getElementById("monthlyRevenue").textContent = fmt(monthlyRevenue);
+    document.getElementById("monthlyProfit").textContent = fmt(monthlyProfit);
+    document.getElementById("monthlyProfit").style.color = monthlyProfit >= 0 ? "#34d399" : "#f87171";
+
+    let label, cls;
+    if (margin >= 20) { label = "Healthy"; cls = "healthy"; }
+    else if (margin >= 10) { label = "Thin"; cls = "thin"; }
+    else if (margin >= 0) { label = "Risky"; cls = "risky"; }
+    else { label = "Loss-making"; cls = "loss"; }
+    const badge = document.getElementById("healthBadge");
+    badge.textContent = label + " · " + margin.toFixed(1) + "% margin";
+    badge.className = "badge " + cls;
+  }
+
+  ids.forEach(id => document.getElementById(id).addEventListener("input", calc));
+  calc();
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    });
+  }
+</script>
+</body>
+</html>
